@@ -1,0 +1,2704 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Трекер тренировок</title>
+<script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #f4f5f7;
+    color: #1f2430;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 60px;
+  }
+
+  .wrap {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 20px 16px 20px;
+  }
+
+  h2 { font-size: 15px; margin: 0 0 14px; letter-spacing: -0.01em; }
+
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(16,24,40,.06), 0 1px 2px rgba(16,24,40,.04);
+  }
+
+  /* ---------- Полоска опыта ---------- */
+  .xp-bar-wrap {
+    background: #fff;
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(16,24,40,.06), 0 1px 2px rgba(16,24,40,.04);
+  }
+  .xp-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+  }
+  .xp-level {
+    font-size: 14px;
+    font-weight: 700;
+    color: #1f2430;
+    letter-spacing: -0.01em;
+  }
+  .xp-count {
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b7280;
+    font-variant-numeric: tabular-nums;
+  }
+  .xp-track {
+    height: 10px;
+    background: #e5e7eb;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .xp-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #818cf8, #4f46e5);
+    border-radius: 5px;
+    transition: width .5s ease;
+  }
+
+  /* ---------- Вкладки ---------- */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: #e8eaef;
+    padding: 4px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+  }
+  .tab {
+    flex: 1;
+    padding: 9px 6px;
+    background: transparent;
+    color: #4b5563;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 9px;
+    transition: background .15s, color .15s;
+    text-align: center;
+  }
+  .tab:hover { color: #1f2430; }
+  .tab.active {
+    background: #fff;
+    color: #1f2430;
+    box-shadow: 0 1px 2px rgba(16,24,40,.08);
+  }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 9px; transition: background .15s; }
+
+  .btn-primary {
+    padding: 10px 18px;
+    background: #4f46e5;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .btn-primary:hover { background: #4338ca; }
+  .btn-primary:active { transform: translateY(1px); }
+
+  .btn-block {
+    display: block;
+    width: 100%;
+    padding: 12px 18px;
+  }
+
+  .btn-ghost {
+    padding: 10px 16px;
+    background: #eef0f4;
+    color: #374151;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .btn-ghost:hover { background: #e3e6ec; }
+
+  .btn-danger {
+    padding: 10px 18px;
+    background: #dc2626;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .btn-danger:hover { background: #b91c1c; }
+  .btn-danger:active { transform: translateY(1px); }
+
+  .add-entry-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 15px;
+    background: #4f46e5;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 12px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 12px rgba(79,70,229,.25);
+  }
+  .add-entry-btn:hover { background: #4338ca; }
+  .add-entry-btn:active { transform: translateY(1px); }
+  .add-entry-btn .plus { font-size: 19px; line-height: 1; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field > span {
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+
+  input, select {
+    font: inherit;
+    font-size: 14px;
+    padding: 10px 12px;
+    border: 1px solid #d8dbe2;
+    border-radius: 9px;
+    background: #fff;
+    color: inherit;
+    outline: none;
+    width: 100%;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, select:focus {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99,102,241,.15);
+  }
+
+  .field-error {
+    font-size: 12px;
+    color: #dc2626;
+    min-height: 14px;
+    margin-top: -2px;
+    visibility: hidden;
+  }
+  .field-error.visible { visibility: visible; }
+
+  .type-picker {
+    display: flex;
+    gap: 8px;
+    margin: 10px 0 12px;
+  }
+  .type-option {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px solid #d8dbe2;
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: #6b7280;
+    background: #fff;
+    transition: background .15s, color .15s, border-color .15s;
+    user-select: none;
+    text-align: center;
+  }
+  .type-option input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+  .type-option:hover { border-color: #c7cad2; }
+  .type-option.active {
+    border-color: #4f46e5;
+    background: #eef2ff;
+    color: #4338ca;
+  }
+  .type-option.active-time {
+    border-color: #059669;
+    background: #ecfdf5;
+    color: #047857;
+  }
+
+  dialog {
+    border: 0;
+    border-radius: 16px;
+    padding: 0;
+    max-width: 420px;
+    width: calc(100vw - 32px);
+    color: inherit;
+    box-shadow: 0 20px 50px rgba(16,24,40,.28);
+  }
+  dialog::backdrop { background: rgba(16,24,40,.45); }
+
+  .dialog-form { display: flex; flex-direction: column; }
+  .dialog-body { padding: 22px 22px 18px; display: flex; flex-direction: column; gap: 14px; }
+  .dialog-body h2 { margin: 0; font-size: 18px; }
+  .dialog-body p { margin: 0; font-size: 14px; color: #4b5563; }
+
+  .dialog-date {
+    margin: -4px 0 0;
+    font-size: 13px;
+    color: #6b7280;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dialog-date::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #4f46e5;
+    display: inline-block;
+  }
+
+  .dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 14px 22px;
+    border-top: 1px solid #eef0f4;
+    background: #fafbfc;
+    border-radius: 0 0 16px 16px;
+  }
+
+  .welcome-body {
+    padding: 26px 24px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .welcome-body h2 {
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+  }
+  .welcome-intro {
+    margin: 0;
+    font-size: 14px;
+    color: #4b5563;
+  }
+  .welcome-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .welcome-list li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 14px;
+    color: #1f2430;
+  }
+  .welcome-list li::before {
+    content: "";
+    flex: 0 0 auto;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #4f46e5;
+    margin-top: 8px;
+  }
+  .welcome-list strong { font-weight: 600; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips:empty::after {
+    content: "Пока нет упражнений.";
+    color: #9ca3af;
+    font-size: 13px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #eef2ff;
+    color: #4338ca;
+    border-radius: 999px;
+    padding: 6px 8px 6px 14px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .chip.chip-time {
+    background: #ecfdf5;
+    color: #047857;
+  }
+  .chip-x {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(67,56,202,.12);
+    color: inherit;
+    font-size: 14px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    padding: 0;
+  }
+  .chip-x:hover { background: rgba(67,56,202,.28); }
+  .chip.chip-time .chip-x { background: rgba(4,120,87,.12); }
+  .chip.chip-time .chip-x:hover { background: rgba(4,120,87,.28); }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .stat {
+    background: #f8f9fb;
+    border: 1px solid #eceef3;
+    border-radius: 11px;
+    padding: 12px 14px;
+  }
+  .stat-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    margin-bottom: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .stat-total {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #1f2430;
+  }
+  .stat-total .stat-unit {
+    font-size: 13px;
+    font-weight: 600;
+    color: #9ca3af;
+    letter-spacing: 0;
+    margin-left: 2px;
+  }
+  .stat-sub { font-size: 12px; color: #9ca3af; margin-top: 2px; }
+
+  /* ---------- Ежедневные задания ---------- */
+  .tasks-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .task {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .task-check {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid #d1d5db;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    background: #fff;
+    color: transparent;
+    margin-top: 1px;
+    transition: background .2s, border-color .2s, color .2s;
+  }
+  .task.done .task-check {
+    background: #10b981;
+    border-color: #10b981;
+    color: #fff;
+  }
+  .task-check svg { width: 13px; height: 13px; }
+
+  .task-body { flex: 1; min-width: 0; }
+
+  .task-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1f2430;
+    margin-bottom: 7px;
+    line-height: 1.3;
+    transition: color .2s;
+  }
+  .task.done .task-title {
+    color: #9ca3af;
+    text-decoration: line-through;
+  }
+
+  .task-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .task-bar {
+    flex: 1;
+    height: 6px;
+    background: #e5e7eb;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .task-bar-fill {
+    height: 100%;
+    background: #4f46e5;
+    border-radius: 3px;
+    transition: width .4s ease;
+  }
+  .task.done .task-bar-fill {
+    background: #10b981;
+  }
+
+  .task-count {
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b7280;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .task.done .task-count { color: #10b981; }
+
+  .task-xp {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #4f46e5;
+    background: #eef2ff;
+    border-radius: 6px;
+    padding: 2px 6px;
+    margin-left: 8px;
+  }
+  .task.done .task-xp {
+    color: #059669;
+    background: #ecfdf5;
+  }
+
+  /* ---------- Задание недели ---------- */
+  .weekly-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .weekly-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1f2430;
+    line-height: 1.3;
+  }
+  .weekly-days {
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b7280;
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+  .weekly-days.urgent { color: #dc2626; }
+
+  .weekly-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 16px 0 4px;
+  }
+
+  .weekly-slider {
+    position: relative;
+    flex: 1;
+    height: 12px;
+    background: #e5e7eb;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .weekly-slider-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    min-width: 4px;
+    background: linear-gradient(90deg, #60a5fa, #2563eb);
+    border-radius: 6px;
+    transition: width .5s ease;
+  }
+  .weekly-slider.completed .weekly-slider-fill {
+    background: linear-gradient(90deg, #34d399, #10b981);
+  }
+
+  .weekly-count {
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b7280;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+  .weekly-count.completed { color: #10b981; }
+
+  .weekly-xp {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #4f46e5;
+    background: #eef2ff;
+    border-radius: 6px;
+    padding: 2px 7px;
+    margin-left: 6px;
+  }
+  .weekly-xp.completed {
+    color: #059669;
+    background: #ecfdf5;
+  }
+
+  .weekly-completed-note {
+    margin-top: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #059669;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .weekly-completed-note svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .tasks-empty {
+    text-align: center;
+    color: #9ca3af;
+    font-size: 13px;
+    padding: 8px 0;
+  }
+
+  /* ---------- Таблица ---------- */
+  .table-scroll {
+    overflow-x: auto;
+    margin: 0 -18px -18px;
+    padding: 0 18px 18px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    table-layout: fixed;
+  }
+
+  th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: #9ca3af;
+    padding: 0 8px 8px;
+  }
+  th:nth-child(1) { width: 22%; }
+  th:nth-child(2) { width: 40%; }
+  th:nth-child(3) { width: 22%; }
+  th:nth-child(4) { width: 16%; }
+
+  td {
+    padding: 11px 8px;
+    border-top: 1px solid #eef0f4;
+    vertical-align: middle;
+    word-break: break-word;
+  }
+  td:last-child {
+    text-align: right;
+    padding-right: 0;
+  }
+
+  .date-main { font-weight: 600; font-size: 14px; }
+  .date-sub {
+    font-size: 11px;
+    color: #9ca3af;
+    white-space: nowrap;
+    margin-top: 1px;
+  }
+
+  .val {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #4f46e5;
+    font-size: 15px;
+  }
+  .val.val-time { color: #047857; }
+  .val small { font-weight: 500; color: #9ca3af; font-size: 11px; }
+
+  .del {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 7px 10px;
+    background: #fef2f2;
+    color: #dc2626;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 8px;
+    border: 1px solid #fecaca;
+    white-space: nowrap;
+    line-height: 1;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .del:hover {
+    background: #dc2626;
+    color: #fff;
+    border-color: #dc2626;
+  }
+  .del:active { transform: translateY(1px); }
+  .del svg { width: 14px; height: 14px; flex: 0 0 auto; }
+  .del-text { display: inline; }
+
+  .empty {
+    text-align: center;
+    color: #9ca3af;
+    font-size: 14px;
+    padding: 32px 12px;
+  }
+
+  /* ---------- Статистика: подсказки ---------- */
+  .insight {
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+    border: 1px solid;
+    position: relative;
+    overflow: hidden;
+  }
+  .insight:last-child { margin-bottom: 0; }
+  .insight-top {
+    background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+    border-color: #a7f3d0;
+  }
+  .insight-bottom {
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    border-color: #fcd34d;
+  }
+  .insight-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-bottom: 6px;
+  }
+  .insight-top .insight-label { color: #047857; }
+  .insight-bottom .insight-label { color: #92400e; }
+  .insight-name {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1f2430;
+    margin-bottom: 4px;
+    letter-spacing: -0.01em;
+  }
+  .insight-detail {
+    font-size: 13px;
+    color: #4b5563;
+    line-height: 1.45;
+  }
+  .insight-detail strong { color: #1f2430; }
+
+  .insights-empty {
+    text-align: center;
+    color: #9ca3af;
+    font-size: 14px;
+    padding: 24px 12px;
+    line-height: 1.5;
+  }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 10px;
+  }
+  .summary-item {
+    background: #f8f9fb;
+    border: 1px solid #eceef3;
+    border-radius: 11px;
+    padding: 12px 14px;
+  }
+  .summary-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    margin-bottom: 4px;
+    min-height: 30px;
+  }
+  .summary-value {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1f2430;
+    letter-spacing: -0.02em;
+  }
+
+  /* ---------- Достижения ---------- */
+  .achievements-progress {
+    background: #f8f9fb;
+    border: 1px solid #eceef3;
+    border-radius: 11px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+  .achievements-progress-text {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .achievements-progress-text .count {
+    font-size: 18px;
+    color: #4f46e5;
+    letter-spacing: -0.02em;
+  }
+  .achievements-bar {
+    height: 6px;
+    background: #e5e7eb;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .achievements-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #4f46e5, #7c3aed);
+    border-radius: 3px;
+    transition: width .4s ease;
+  }
+
+  .achievements-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+  }
+
+  .achievement {
+    background: #f8f9fb;
+    border: 1px solid #eceef3;
+    border-radius: 12px;
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+    transition: background .2s, border-color .2s, transform .15s;
+  }
+  .achievement.unlocked {
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    border-color: #fcd34d;
+  }
+  .achievement.unlocked:hover { transform: translateY(-2px); }
+
+  .achievement-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #e5e7eb;
+    color: #9ca3af;
+    flex: 0 0 auto;
+  }
+  .achievement.unlocked .achievement-icon {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #fff;
+  }
+  .achievement-icon svg { width: 22px; height: 22px; }
+
+  .achievement-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1f2430;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+  .achievement-desc {
+    font-size: 11px;
+    color: #6b7280;
+    line-height: 1.3;
+  }
+  .achievement.unlocked .achievement-desc { color: #78350f; }
+
+  /* ---------- Тост о достижении ---------- */
+  .achievement-toast {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-150%);
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: #78350f;
+    padding: 12px 18px;
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(245, 158, 11, .45);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 600;
+    transition: transform .45s cubic-bezier(.2, .9, .3, 1.3), opacity .3s;
+    max-width: calc(100vw - 32px);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .achievement-toast.visible {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .achievement-toast-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(120, 53, 15, .15);
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+  }
+  .achievement-toast-icon svg { width: 20px; height: 20px; }
+  .achievement-toast-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    opacity: .75;
+  }
+  .achievement-toast-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #451a03;
+  }
+
+  /* ---------- Тост о опыте ---------- */
+  .xp-toast {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-150%);
+    background: linear-gradient(135deg, #a5b4fc, #6366f1);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(99, 102, 241, .4);
+    z-index: 10001;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 14px;
+    transition: transform .4s cubic-bezier(.2, .9, .3, 1.3), opacity .3s;
+    max-width: calc(100vw - 32px);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .xp-toast.visible {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+  .xp-toast-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .25);
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+  }
+  .xp-toast-icon svg { width: 15px; height: 15px; }
+
+  #vk-banner {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 9999;
+    min-height: 50px;
+  }
+
+  /* ---------- Мобильная адаптация ---------- */
+  @media (max-width: 520px) {
+    .wrap { padding: 16px 12px 20px; }
+    .card { padding: 14px; }
+
+    .xp-bar-wrap { padding: 12px 14px; margin-bottom: 12px; }
+    .xp-level { font-size: 13px; }
+    .xp-count { font-size: 11.5px; }
+
+    .tabs { gap: 2px; padding: 3px; }
+    .tab { padding: 8px 4px; font-size: 11px; }
+
+    .table-scroll {
+      margin: 0 -14px -14px;
+      padding: 0 14px 14px;
+    }
+
+    table { font-size: 13px; }
+    th { padding: 0 5px 6px; letter-spacing: 0; font-size: 10px; }
+    td { padding: 9px 5px; }
+
+    th:nth-child(1) { width: 20%; }
+    th:nth-child(2) { width: 42%; }
+    th:nth-child(3) { width: 22%; }
+    th:nth-child(4) { width: 16%; }
+
+    .date-main { font-size: 13px; }
+    .date-sub { font-size: 10px; }
+    .val { font-size: 14px; }
+    .val small { display: none; }
+
+    .del { padding: 8px; border-radius: 8px; }
+    .del-text { display: none; }
+    .del svg { width: 15px; height: 15px; }
+
+    .dialog-body { padding: 20px 18px 16px; }
+    .dialog-actions { padding: 12px 18px; }
+    .welcome-body { padding: 22px 20px 18px; }
+    .welcome-body h2 { font-size: 18px; }
+
+    .type-option { padding: 9px 10px; font-size: 12px; }
+
+    .achievements-grid {
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 8px;
+    }
+    .achievement { padding: 12px 10px; }
+    .achievement-icon { width: 38px; height: 38px; }
+    .achievement-icon svg { width: 18px; height: 18px; }
+    .achievement-title { font-size: 12px; }
+    .achievement-desc { font-size: 10.5px; }
+
+    .insight { padding: 14px; }
+    .insight-name { font-size: 16px; }
+    .insight-detail { font-size: 12.5px; }
+
+    .task-title { font-size: 13.5px; }
+    .weekly-title { font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Полоска опыта -->
+  <div class="xp-bar-wrap">
+    <div class="xp-meta">
+      <span class="xp-level" id="xpLevel">Уровень 1</span>
+      <span class="xp-count" id="xpCount">0 из 1</span>
+    </div>
+    <div class="xp-track">
+      <div class="xp-fill" id="xpFill" style="width: 0%"></div>
+    </div>
+  </div>
+
+  <nav class="tabs">
+    <button type="button" class="tab active" data-tab="main">Главная</button>
+    <button type="button" class="tab" data-tab="tasks">Задания</button>
+    <button type="button" class="tab" data-tab="stats">Статистика</button>
+    <button type="button" class="tab" data-tab="achievements">Достижения</button>
+    <button type="button" class="tab" data-tab="exercises">Упражнения</button>
+  </nav>
+
+  <!-- ============ Вкладка: Главная ============ -->
+  <section id="tab-main" class="tab-panel active">
+    <button type="button" id="openEntryBtn" class="add-entry-btn">
+      <span class="plus">+</span> Добавить запись
+    </button>
+
+    <div class="card" id="statsCard" hidden>
+      <h2>Прогресс по упражнениям</h2>
+      <div id="stats" class="stats"></div>
+    </div>
+
+    <div class="card">
+      <h2>История</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Упражнение</th>
+              <th>Результат</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div id="emptyState" class="empty" hidden>Пока нет записей. Добавь первую!</div>
+    </div>
+  </section>
+
+  <!-- ============ Вкладка: Задания ============ -->
+  <section id="tab-tasks" class="tab-panel">
+    <div class="card">
+      <h2>Ежедневные задания</h2>
+      <div id="dailyTasks" class="tasks-list"></div>
+    </div>
+
+    <div class="card" id="weeklyCard">
+      <h2>Задание недели</h2>
+      <div id="weeklyTask"></div>
+    </div>
+  </section>
+
+  <!-- ============ Вкладка: Статистика ============ -->
+  <section id="tab-stats" class="tab-panel">
+    <div class="card">
+      <h2>Подсказки по прогрессу</h2>
+      <div id="insights"></div>
+    </div>
+
+    <div class="card">
+      <h2>Общая сводка</h2>
+      <div id="summary" class="summary-grid"></div>
+    </div>
+  </section>
+
+  <!-- ============ Вкладка: Достижения ============ -->
+  <section id="tab-achievements" class="tab-panel">
+    <div class="card">
+      <div class="achievements-progress">
+        <div class="achievements-progress-text">
+          <span>Открыто</span>
+          <span><span class="count" id="achCount">0</span> из <span id="achTotal">0</span></span>
+        </div>
+        <div class="achievements-bar">
+          <div class="achievements-bar-fill" id="achBar" style="width: 0%"></div>
+        </div>
+      </div>
+      <div id="achievementsGrid" class="achievements-grid"></div>
+    </div>
+  </section>
+
+  <!-- ============ Вкладка: Упражнения ============ -->
+  <section id="tab-exercises" class="tab-panel">
+    <div class="card">
+      <h2>Добавить упражнение</h2>
+      <div class="field">
+        <input id="exInput" maxlength="30" placeholder="Например: Приседания">
+        <div class="field-error" id="exError"></div>
+      </div>
+      <div class="type-picker" id="typePicker">
+        <label class="type-option active">
+          <input type="radio" name="exType" value="reps" checked>
+          <span>На повторения</span>
+        </label>
+        <label class="type-option">
+          <input type="radio" name="exType" value="time">
+          <span>На время</span>
+        </label>
+      </div>
+      <button type="button" id="exAddBtn" class="btn-primary btn-block">Добавить</button>
+    </div>
+
+    <div class="card">
+      <h2>Список упражнений</h2>
+      <div id="chips" class="chips"></div>
+    </div>
+  </section>
+
+</div>
+
+<div id="vk-banner"></div>
+
+<!-- ============ Модальное окно: новая запись ============ -->
+<dialog id="entryDialog">
+  <div class="dialog-form">
+    <div class="dialog-body">
+      <h2>Новая запись</h2>
+      <p class="dialog-date" id="dialogDate"></p>
+
+      <label class="field">
+        <span>Упражнение</span>
+        <select id="exercise"></select>
+      </label>
+
+      <label class="field">
+        <span id="valueLabel">Результат</span>
+        <input type="number" id="value" min="1" step="1" placeholder="0" inputmode="numeric">
+      </label>
+      <div class="field-error" id="valueError"></div>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn-ghost" id="entryCancelBtn">Отмена</button>
+      <button type="button" class="btn-primary" id="entryAddBtn">Добавить</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ============ Модальное окно: подтверждение ============ -->
+<dialog id="confirmDialog">
+  <div class="dialog-form">
+    <div class="dialog-body">
+      <h2 id="confirmTitle">Подтвердите действие</h2>
+      <p id="confirmMessage"></p>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn-ghost" id="confirmCancelBtn">Отмена</button>
+      <button type="button" class="btn-danger" id="confirmOkBtn">Удалить</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ============ Модальное окно: приветствие ============ -->
+<dialog id="welcomeDialog">
+  <div class="dialog-form">
+    <div class="welcome-body">
+      <h2>Добро пожаловать в Трекер тренировок</h2>
+      <p class="welcome-intro">
+        Это дневник тренировок с системой уровней: записывайте результаты, выполняйте задания
+        и получайте опыт, чтобы открывать достижения.
+      </p>
+      <ul class="welcome-list">
+        <li><span><strong>Главная</strong> — кнопка «Добавить запись» и таблица истории. Здесь видно, что и когда вы делали, а также суммарный прогресс по каждому упражнению.</span></li>
+        <li><span><strong>Уровень и опыт</strong> — полоска сверху. XP начисляется за выполненные задания. Чтобы перейти на следующий уровень, нужно набрать столько XP, сколько соответствует номеру текущего уровня.</span></li>
+        <li><span><strong>Задания</strong> — ежедневные цели (+1 XP каждая) и большая цель на неделю (+30 XP). Задания обновляются каждый день и каждую неделю автоматически.</span></li>
+        <li><span><strong>Статистика</strong> — подсказки, где вы растёте быстрее всего, а где стоит поднажать, плюс общая сводка по записям и повторениям.</span></li>
+        <li><span><strong>Достижения</strong> — награды за рекорды, регулярность и за каждый новый уровень до 25-го.</span></li>
+        <li><span><strong>Упражнения</strong> — свой список. Можно добавить собственное упражнение и указать, оно на повторения или на время (например, планка).</span></li>
+      </ul>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn-primary" id="welcomeOkBtn">Понятно</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  "use strict";
+
+  /* =========================================================
+     ИНИЦИАЛИЗАЦИЯ VK BRIDGE
+     ========================================================= */
+  let vkBridgeReady = false;
+
+  async function initVkBridge() {
+    if (typeof vkBridge === "undefined") {
+      console.warn("VK Bridge не загружен — работаем как обычное веб-приложение");
+      return;
+    }
+
+    try {
+      await vkBridge.send("VKWebAppInit");
+      vkBridgeReady = true;
+      console.log("VK Bridge инициализирован");
+
+      vkBridge.subscribe((event) => {
+        if (!event.detail) return;
+        const { type, data } = event.detail;
+        if (type === "VKWebAppUpdateConfig") {
+          console.log("VKWebAppUpdateConfig:", data);
+        }
+      });
+
+      try {
+        const userInfo = await vkBridge.send("VKWebAppGetUserInfo");
+        console.log("Пользователь VK:", userInfo);
+      } catch (e) {
+        console.warn("Не удалось получить данные пользователя:", e);
+      }
+    } catch (err) {
+      console.error("Ошибка инициализации VK Bridge:", err);
+    }
+  }
+
+  /* =========================================================
+     ХРАНИЛИЩЕ — КЛЮЧ ФИКСИРОВАН, НЕ МЕНЯЕТСЯ
+     ========================================================= */
+  const STORAGE_KEY = "workout-tracker-v7";
+  const WELCOME_KEY = "workout-tracker-welcome-seen";
+
+  const DEFAULT_EXERCISES = [
+    { name: "Отжимания", type: "reps" },
+    { name: "Подтягивания", type: "reps" },
+    { name: "Приседания", type: "reps" },
+    { name: "Выпады", type: "reps" },
+    { name: "Планка", type: "time" },
+    { name: "Боковая планка", type: "time" },
+    { name: "Скручивания", type: "reps" },
+    { name: "Отжимания на брусьях", type: "reps" },
+    { name: "Подъём ног в висе", type: "reps" },
+    { name: "Берпи", type: "reps" },
+    { name: "Австралийские подтягивания", type: "reps" },
+    { name: "Обратные отжимания", type: "reps" },
+    { name: "Гиперэкстензия", type: "reps" },
+    { name: "Удержание в висе", type: "time" },
+    { name: "Стойка у стены", type: "time" }
+  ];
+
+  const XP_DAILY = 1;
+  const XP_WEEKLY = 30;
+
+  async function storageGet(key) {
+    if (vkBridgeReady) {
+      try {
+        const result = await vkBridge.send("VKWebAppStorageGet", { keys: [key] });
+        const raw = result.keys && result.keys[0] && result.keys[0].value;
+        if (raw) return raw;
+      } catch (e) {
+        console.warn("VK Storage недоступен, читаем из localStorage", e);
+      }
+    }
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+
+  async function storageSet(key, value) {
+    if (vkBridgeReady) {
+      try {
+        await vkBridge.send("VKWebAppStorageSet", { key, value });
+        return;
+      } catch (e) {
+        console.warn("Не удалось сохранить в VK Storage, пишем в localStorage", e);
+      }
+    }
+    try { localStorage.setItem(key, value); } catch (e) {}
+  }
+
+  function migrateExercises(raw) {
+    if (!Array.isArray(raw)) return null;
+    const result = [];
+    for (const item of raw) {
+      if (typeof item === "string") {
+        const isTime = /планк|удержан|стойк|вис/i.test(item);
+        result.push({ name: item, type: isTime ? "time" : "reps" });
+      } else if (item && typeof item.name === "string") {
+        result.push({
+          name: item.name,
+          type: item.type === "time" ? "time" : "reps"
+        });
+      }
+    }
+    return result;
+  }
+
+  function normalizeState(parsed) {
+    if (!Array.isArray(parsed.exercises) || !Array.isArray(parsed.records)) {
+      return null;
+    }
+
+    parsed.exercises = migrateExercises(parsed.exercises);
+    if (!parsed.exercises) return null;
+
+    if (!parsed.achievements || typeof parsed.achievements !== "object") {
+      parsed.achievements = {};
+    }
+    if (typeof parsed.xp !== "number" || isNaN(parsed.xp)) {
+      parsed.xp = 0;
+    }
+    if (!parsed.dailyTasks || typeof parsed.dailyTasks !== "object") {
+      parsed.dailyTasks = null;
+    } else if (!Array.isArray(parsed.dailyTasks.awarded)) {
+      parsed.dailyTasks.awarded = [];
+    }
+    if (!parsed.weeklyTask || typeof parsed.weeklyTask !== "object") {
+      parsed.weeklyTask = null;
+    } else if (typeof parsed.weeklyTask.awarded !== "boolean") {
+      parsed.weeklyTask.awarded = false;
+    }
+
+    return parsed;
+  }
+
+  async function loadState() {
+    const raw = await storageGet(STORAGE_KEY);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        const normalized = normalizeState(parsed);
+        if (normalized) return normalized;
+      } catch (e) {
+        console.warn("Не удалось прочитать состояние:", e);
+      }
+    }
+    return {
+      exercises: DEFAULT_EXERCISES.map(e => ({ ...e })),
+      records: [],
+      achievements: {},
+      dailyTasks: null,
+      weeklyTask: null,
+      xp: 0
+    };
+  }
+
+  async function saveState() {
+    await storageSet(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  /* =========================================================
+     РЕКЛАМА
+     ========================================================= */
+  const INTERSTITIAL_COOLDOWN = 30000;
+  let lastInterstitialTime = 0;
+
+  async function showBanner() {
+    if (!vkBridgeReady) return;
+    try {
+      const supported = await vkBridge.supportsAsync("VKWebAppShowBannerAd");
+      if (!supported) return;
+    } catch (e) {}
+
+    try {
+      const result = await vkBridge.send("VKWebAppShowBannerAd", {
+        layout_type: "resize",
+        position: "bottom"
+      });
+      console.log("Баннер показан:", result);
+    } catch (err) {
+      console.warn("Не удалось показать баннер:", err);
+    }
+  }
+
+  async function showInterstitialAd() {
+    if (!vkBridgeReady) return false;
+
+    const now = Date.now();
+    if (now - lastInterstitialTime < INTERSTITIAL_COOLDOWN) {
+      const remaining = Math.ceil((INTERSTITIAL_COOLDOWN - (now - lastInterstitialTime)) / 1000);
+      console.log(`Реклама пропущена (пауза ещё ${remaining} сек.)`);
+      return false;
+    }
+
+    try {
+      const check = await vkBridge.send("VKWebAppCheckNativeAds", {
+        ad_format: "interstitial"
+      });
+      if (!check.result) {
+        console.log("Нет доступной рекламы для показа");
+        return false;
+      }
+    } catch (e) {
+      console.warn("Ошибка проверки доступности рекламы:", e);
+      return false;
+    }
+
+    try {
+      const result = await vkBridge.send("VKWebAppShowNativeAds", {
+        ad_format: "interstitial"
+      });
+      console.log("Полноэкранная реклама показана:", result);
+      lastInterstitialTime = Date.now();
+      return true;
+    } catch (err) {
+      console.warn("Не удалось показать полноэкранную рекламу:", err);
+      return false;
+    }
+  }
+
+  /* =========================================================
+     СОСТОЯНИЕ И УТИЛИТЫ
+     ========================================================= */
+  let state = {
+    exercises: DEFAULT_EXERCISES.map(e => ({ ...e })),
+    records: [],
+    achievements: {},
+    dailyTasks: null,
+    weeklyTask: null,
+    xp: 0
+  };
+  let currentDate = todayISO();
+
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  function todayISO() {
+    const d = new Date();
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 10);
+  }
+
+  function formatTodayFull() {
+    const s = new Date().toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+    return "Сегодня, " + s;
+  }
+
+  function formatDate(iso) {
+    const d = new Date(iso + "T00:00:00");
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const diff = Math.round((today - d) / 86400000);
+
+    let tag = "";
+    if (diff === 0) tag = "сегодня";
+    else if (diff === 1) tag = "вчера";
+
+    const main = d.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+    const weekday = d.toLocaleDateString("ru-RU", { weekday: "short" });
+
+    return { main, sub: tag ? `${weekday} · ${tag}` : weekday };
+  }
+
+  const plural = (n, one, few, many) => {
+    const m10 = n % 10, m100 = n % 100;
+    if (m10 === 1 && m100 !== 11) return one;
+    if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return few;
+    return many;
+  };
+
+  function getExerciseType(name) {
+    const ex = state.exercises.find(e => e.name === name);
+    return ex ? ex.type : "reps";
+  }
+
+  function getRecordUnit(rec) {
+    if (rec.unit === "time" || rec.unit === "reps") return rec.unit;
+    return getExerciseType(rec.exercise);
+  }
+
+  function formatGrowth(growth) {
+    const pct = Math.round(growth * 100);
+    if (pct > 0) return "+" + pct + "%";
+    if (pct === 0) return "0%";
+    return pct + "%";
+  }
+
+  /* =========================================================
+     СИСТЕМА УРОВНЕЙ
+     ========================================================= */
+  function getLevelInfo(totalXP) {
+    let level = 1;
+    let accumulated = 0;
+    let required = 1;
+    let safety = 0;
+
+    while (safety++ < 10000) {
+      if (accumulated + required > totalXP) break;
+      accumulated += required;
+      level++;
+      required = level;
+    }
+
+    return {
+      level,
+      currentXP: totalXP - accumulated,
+      requiredXP: required
+    };
+  }
+
+  /* =========================================================
+     ГЕНЕРАЦИЯ ЗАДАНИЙ
+     ========================================================= */
+  const rand = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+  function generateDailyTasks() {
+    const tasks = [];
+
+    tasks.push({
+      id: "any_record",
+      type: "any_record",
+      title: "Добавь запись о тренировке",
+      target: 1
+    });
+
+    const repsEx = state.exercises.filter(e => e.type === "reps");
+    const timeEx = state.exercises.filter(e => e.type === "time");
+
+    if (repsEx.length > 0) {
+      const ex = rand(repsEx);
+      const target = rand([20, 25, 30, 35]);
+      tasks.push({
+        id: "ex_" + ex.name,
+        type: "exercise_reps",
+        exercise: ex.name,
+        title: `${target} повторений: ${ex.name}`,
+        target
+      });
+    } else if (timeEx.length > 0) {
+      const ex = rand(timeEx);
+      const target = rand([45, 60, 90]);
+      tasks.push({
+        id: "ex_" + ex.name,
+        type: "exercise_time",
+        exercise: ex.name,
+        title: `Удержи ${target} секунд: ${ex.name}`,
+        target
+      });
+    }
+
+    if (repsEx.length > 0) {
+      const target = rand([50, 75, 100]);
+      tasks.push({
+        id: "total_reps",
+        type: "total_reps",
+        title: `Сделай ${target} повторений суммарно`,
+        target
+      });
+    } else if (timeEx.length > 0) {
+      const target = rand([120, 180, 240]);
+      tasks.push({
+        id: "total_time",
+        type: "total_time",
+        title: `Продержись ${target} секунд суммарно`,
+        target
+      });
+    }
+
+    return tasks;
+  }
+
+  function generateWeeklyTask() {
+    const variants = [
+      { type: "weekly_days", title: "Тренируйся 5 дней из 7", target: 5 }
+    ];
+
+    const repsEx = state.exercises.filter(e => e.type === "reps");
+    if (repsEx.length > 0) {
+      const target = rand([300, 400, 500]);
+      variants.push({
+        type: "weekly_total_reps",
+        title: `Сделай ${target} повторений за неделю`,
+        target
+      });
+    }
+
+    const timeEx = state.exercises.filter(e => e.type === "time");
+    if (timeEx.length > 0) {
+      const target = rand([600, 900, 1200]);
+      variants.push({
+        type: "weekly_total_time",
+        title: `Удержи суммарно ${target} секунд за неделю`,
+        target
+      });
+    }
+
+    return rand(variants);
+  }
+
+  /* =========================================================
+     ПРОВЕРКА АКТУАЛЬНОСТИ ЗАДАНИЙ
+     ========================================================= */
+  function getWeekEnd(startISO) {
+    const d = new Date(startISO + "T00:00:00");
+    d.setDate(d.getDate() + 6);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 10);
+  }
+
+  function ensureTasks() {
+    let changed = false;
+    const today = todayISO();
+
+    if (!state.dailyTasks || state.dailyTasks.date !== today) {
+      state.dailyTasks = {
+        date: today,
+        tasks: generateDailyTasks(),
+        awarded: []
+      };
+      changed = true;
+    } else if (!Array.isArray(state.dailyTasks.awarded)) {
+      state.dailyTasks.awarded = [];
+      changed = true;
+    }
+
+    if (!state.weeklyTask || !state.weeklyTask.startDate || !state.weeklyTask.task) {
+      state.weeklyTask = {
+        startDate: today,
+        task: generateWeeklyTask(),
+        awarded: false
+      };
+      changed = true;
+    } else {
+      const endDate = getWeekEnd(state.weeklyTask.startDate);
+      if (today > endDate) {
+        state.weeklyTask = {
+          startDate: today,
+          task: generateWeeklyTask(),
+          awarded: false
+        };
+        changed = true;
+      } else if (typeof state.weeklyTask.awarded !== "boolean") {
+        state.weeklyTask.awarded = false;
+        changed = true;
+      }
+    }
+
+    return changed;
+  }
+
+  /* =========================================================
+     ПРОГРЕСС ЗАДАНИЙ
+     ========================================================= */
+  function computeTaskProgress(task, fromDate, toDate) {
+    const recs = state.records.filter(r => r.date >= fromDate && r.date <= toDate);
+
+    switch (task.type) {
+      case "any_record":
+        return recs.length;
+
+      case "exercise_reps":
+        return recs
+          .filter(r => r.exercise === task.exercise && getRecordUnit(r) === "reps")
+          .reduce((s, r) => s + r.value, 0);
+
+      case "exercise_time":
+        return recs
+          .filter(r => r.exercise === task.exercise && getRecordUnit(r) === "time")
+          .reduce((s, r) => s + r.value, 0);
+
+      case "total_reps":
+      case "weekly_total_reps":
+        return recs
+          .filter(r => getRecordUnit(r) === "reps")
+          .reduce((s, r) => s + r.value, 0);
+
+      case "total_time":
+      case "weekly_total_time":
+        return recs
+          .filter(r => getRecordUnit(r) === "time")
+          .reduce((s, r) => s + r.value, 0);
+
+      case "weekly_days":
+        return new Set(recs.map(r => r.date)).size;
+    }
+    return 0;
+  }
+
+  function daysLeftWeekly() {
+    const today = new Date(todayISO() + "T00:00:00");
+    const end = new Date(getWeekEnd(state.weeklyTask.startDate) + "T00:00:00");
+    return Math.round((end - today) / 86400000);
+  }
+
+  function formatDaysLeft(days) {
+    if (days <= 0) return "последний день";
+    if (days === 1) return "остался 1 день";
+    if (days >= 2 && days <= 4) return `осталось ${days} дня`;
+    return `осталось ${days} дней`;
+  }
+
+  /* =========================================================
+     НАЧИСЛЕНИЕ ОПЫТА
+     ========================================================= */
+  async function checkAndAwardXP() {
+    let gainedXP = 0;
+    const today = todayISO();
+
+    if (state.dailyTasks && state.dailyTasks.date === today) {
+      if (!Array.isArray(state.dailyTasks.awarded)) {
+        state.dailyTasks.awarded = [];
+      }
+      for (const task of state.dailyTasks.tasks) {
+        if (state.dailyTasks.awarded.includes(task.id)) continue;
+        const progress = computeTaskProgress(task, today, today);
+        if (progress >= task.target) {
+          state.dailyTasks.awarded.push(task.id);
+          gainedXP += XP_DAILY;
+        }
+      }
+    }
+
+    if (state.weeklyTask && state.weeklyTask.task) {
+      const start = state.weeklyTask.startDate;
+      const end = getWeekEnd(start);
+      if (today >= start && today <= end && !state.weeklyTask.awarded) {
+        const progress = computeTaskProgress(state.weeklyTask.task, start, today);
+        if (progress >= state.weeklyTask.task.target) {
+          state.weeklyTask.awarded = true;
+          gainedXP += XP_WEEKLY;
+        }
+      }
+    }
+
+    if (gainedXP > 0) {
+      state.xp = (state.xp || 0) + gainedXP;
+      await saveState();
+      showXpToast(gainedXP);
+    }
+
+    return gainedXP;
+  }
+
+  function showXpToast(amount) {
+    const toast = document.createElement("div");
+    toast.className = "xp-toast";
+    toast.innerHTML = `
+      <div class="xp-toast-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <span>+${amount} XP</span>
+    `;
+    document.body.appendChild(toast);
+    requestAnimationFrame(() => toast.classList.add("visible"));
+    setTimeout(() => {
+      toast.classList.remove("visible");
+      setTimeout(() => toast.remove(), 400);
+    }, 2200);
+  }
+
+  /* =========================================================
+     СПИСОК ДОСТИЖЕНИЙ
+     ========================================================= */
+  const ICONS = {
+    trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>',
+    star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+    flame: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
+    bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+    target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
+    medal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M9 9L4 3M15 9l5-6"/></svg>',
+    crown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h20M3 8l4 5 5-7 5 7 4-5v10H3V8z"/></svg>'
+  };
+
+  const CHECK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+  function buildLevelAchievements() {
+    const arr = [];
+    for (let L = 2; L <= 25; L++) {
+      let icon = "star";
+      if (L >= 21) icon = "crown";
+      else if (L >= 16) icon = "trophy";
+      else if (L >= 11) icon = "flame";
+      else if (L >= 6) icon = "target";
+      else if (L >= 4) icon = "medal";
+      arr.push({
+        id: `level_${L}`,
+        icon,
+        title: `Уровень ${L}`,
+        desc: `Достигните ${L}-го уровня`
+      });
+    }
+    return arr;
+  }
+
+  const ACHIEVEMENTS = [
+    { id: "first_record", icon: "star",
+      title: "Первая запись", desc: "Добавьте первую тренировку" },
+    { id: "first_exercise", icon: "star",
+      title: "Своё упражнение", desc: "Добавьте собственное упражнение" },
+    { id: "records_10", icon: "medal",
+      title: "10 записей", desc: "Всего 10 записей в таблице" },
+    { id: "records_50", icon: "medal",
+      title: "50 записей", desc: "Всего 50 записей в таблице" },
+    { id: "records_100", icon: "trophy",
+      title: "100 записей", desc: "Всего 100 записей в таблице" },
+    { id: "records_250", icon: "trophy",
+      title: "250 записей", desc: "Всего 250 записей в таблице" },
+    { id: "records_500", icon: "trophy",
+      title: "500 записей", desc: "Всего 500 записей в таблице" },
+    { id: "days_7", icon: "flame",
+      title: "Неделя тренировок", desc: "Записи в 7 разных днях" },
+    { id: "days_30", icon: "flame",
+      title: "Месяц тренировок", desc: "Записи в 30 разных днях" },
+    { id: "progress_2x", icon: "bolt",
+      title: "Двойной прогресс", desc: "Улучшите результат упражнения в 2 раза" },
+    { id: "progress_3x", icon: "bolt",
+      title: "Тройной прогресс", desc: "Улучшите результат упражнения в 3 раза" },
+    { id: "total_100", icon: "medal",
+      title: "Сотня", desc: "100 повторений в упражнении суммарно" },
+    { id: "total_1000", icon: "trophy",
+      title: "Тысяча", desc: "1000 повторений в упражнении суммарно" },
+    { id: "single_50", icon: "target",
+      title: "Полтинник", desc: "50 повторений в одном подходе" },
+    { id: "single_100", icon: "target",
+      title: "Сотка за раз", desc: "100 повторений в одном подходе" },
+    ...buildLevelAchievements()
+  ];
+
+  /* =========================================================
+     ВЫЧИСЛЕНИЕ ДОСТИЖЕНИЙ
+     ========================================================= */
+  function computeAchievements() {
+    const unlocked = {};
+
+    if (state.records.length >= 1) unlocked.first_record = true;
+
+    const defaultNames = new Set(DEFAULT_EXERCISES.map(e => e.name));
+    if (state.exercises.some(e => !defaultNames.has(e.name))) {
+      unlocked.first_exercise = true;
+    }
+
+    if (state.records.length >= 10) unlocked.records_10 = true;
+    if (state.records.length >= 50) unlocked.records_50 = true;
+    if (state.records.length >= 100) unlocked.records_100 = true;
+    if (state.records.length >= 250) unlocked.records_250 = true;
+    if (state.records.length >= 500) unlocked.records_500 = true;
+
+    const uniqueDays = new Set(state.records.map(r => r.date)).size;
+    if (uniqueDays >= 7) unlocked.days_7 = true;
+    if (uniqueDays >= 30) unlocked.days_30 = true;
+
+    let has2x = false, has3x = false;
+    for (const ex of state.exercises) {
+      const recs = state.records.filter(r => r.exercise === ex.name);
+      if (recs.length < 2) continue;
+      const sorted = [...recs].sort((a, b) => a.date.localeCompare(b.date));
+      const first = sorted[0].value;
+      const best = Math.max(...recs.map(r => r.value));
+      if (first > 0) {
+        if (best >= first * 2) has2x = true;
+        if (best >= first * 3) has3x = true;
+      }
+    }
+    if (has2x) unlocked.progress_2x = true;
+    if (has3x) unlocked.progress_3x = true;
+
+    for (const ex of state.exercises) {
+      if (ex.type !== "reps") continue;
+      const total = state.records
+        .filter(r => r.exercise === ex.name)
+        .reduce((s, r) => s + r.value, 0);
+      if (total >= 100) unlocked.total_100 = true;
+      if (total >= 1000) unlocked.total_1000 = true;
+    }
+
+    for (const r of state.records) {
+      if (getRecordUnit(r) !== "reps") continue;
+      if (r.value >= 50) unlocked.single_50 = true;
+      if (r.value >= 100) unlocked.single_100 = true;
+    }
+
+    const levelInfo = getLevelInfo(state.xp || 0);
+    for (let L = 2; L <= 25; L++) {
+      if (levelInfo.level >= L) unlocked[`level_${L}`] = true;
+    }
+
+    return unlocked;
+  }
+
+  /* =========================================================
+     ТОСТЫ О ДОСТИЖЕНИЯХ
+     ========================================================= */
+  const toastQueue = [];
+  let toastBusy = false;
+
+  function queueAchievementToast(id) {
+    toastQueue.push(id);
+    processToastQueue();
+  }
+
+  function processToastQueue() {
+    if (toastBusy || toastQueue.length === 0) return;
+    toastBusy = true;
+
+    const id = toastQueue.shift();
+    const ach = ACHIEVEMENTS.find(a => a.id === id);
+
+    if (!ach) {
+      toastBusy = false;
+      processToastQueue();
+      return;
+    }
+
+    const toast = document.createElement("div");
+    toast.className = "achievement-toast";
+    toast.innerHTML = `
+      <div class="achievement-toast-icon">${ICONS[ach.icon] || ICONS.trophy}</div>
+      <div>
+        <div class="achievement-toast-title">Достижение получено</div>
+        <div class="achievement-toast-name"></div>
+      </div>
+    `;
+    toast.querySelector(".achievement-toast-name").textContent = ach.title;
+    document.body.appendChild(toast);
+
+    requestAnimationFrame(() => toast.classList.add("visible"));
+
+    setTimeout(() => {
+      toast.classList.remove("visible");
+      setTimeout(() => {
+        toast.remove();
+        toastBusy = false;
+        processToastQueue();
+      }, 450);
+    }, 3500);
+  }
+
+  async function checkAndNotifyAchievements(silent = false) {
+    const currentlyUnlocked = computeAchievements();
+    const newIds = [];
+
+    for (const id in currentlyUnlocked) {
+      if (!state.achievements[id]) {
+        state.achievements[id] = Date.now();
+        newIds.push(id);
+      }
+    }
+
+    if (newIds.length > 0) {
+      await saveState();
+      renderAchievements();
+
+      if (!silent) {
+        newIds.forEach((id, i) => {
+          setTimeout(() => queueAchievementToast(id), i * 400);
+        });
+      }
+    }
+  }
+
+  /* =========================================================
+     ИНСАЙТЫ
+     ========================================================= */
+  function computeInsights() {
+    let best = null;
+    let worst = null;
+
+    for (const ex of state.exercises) {
+      const recs = state.records.filter(r => r.exercise === ex.name);
+      if (recs.length < 2) continue;
+
+      const sorted = [...recs].sort((a, b) => a.date.localeCompare(b.date));
+      const first = sorted[0].value;
+      const bestVal = Math.max(...recs.map(r => r.value));
+
+      if (first <= 0) continue;
+
+      const growth = (bestVal - first) / first;
+      const item = { name: ex.name, growth, first, bestVal };
+
+      if (!best || growth > best.growth) best = item;
+      if (!worst || growth < worst.growth) worst = item;
+    }
+
+    return { best, worst };
+  }
+
+  /* =========================================================
+     ССЫЛКИ НА DOM
+     ========================================================= */
+  const els = {
+    tabs: document.querySelectorAll(".tab"),
+    panels: {
+      main: document.getElementById("tab-main"),
+      tasks: document.getElementById("tab-tasks"),
+      stats: document.getElementById("tab-stats"),
+      achievements: document.getElementById("tab-achievements"),
+      exercises: document.getElementById("tab-exercises"),
+    },
+
+    xpLevel: document.getElementById("xpLevel"),
+    xpCount: document.getElementById("xpCount"),
+    xpFill: document.getElementById("xpFill"),
+
+    openEntryBtn: document.getElementById("openEntryBtn"),
+
+    dailyTasks: document.getElementById("dailyTasks"),
+    weeklyTask: document.getElementById("weeklyTask"),
+
+    entryDialog: document.getElementById("entryDialog"),
+    entryCancelBtn: document.getElementById("entryCancelBtn"),
+    entryAddBtn: document.getElementById("entryAddBtn"),
+    dialogDate: document.getElementById("dialogDate"),
+    exercise: document.getElementById("exercise"),
+    value: document.getElementById("value"),
+    valueLabel: document.getElementById("valueLabel"),
+    valueError: document.getElementById("valueError"),
+
+    exAddBtn: document.getElementById("exAddBtn"),
+    exInput: document.getElementById("exInput"),
+    exError: document.getElementById("exError"),
+    typePicker: document.getElementById("typePicker"),
+
+    chips: document.getElementById("chips"),
+    statsCard: document.getElementById("statsCard"),
+    stats: document.getElementById("stats"),
+    tbody: document.getElementById("tbody"),
+    emptyState: document.getElementById("emptyState"),
+
+    insights: document.getElementById("insights"),
+    summary: document.getElementById("summary"),
+
+    achCount: document.getElementById("achCount"),
+    achTotal: document.getElementById("achTotal"),
+    achBar: document.getElementById("achBar"),
+    achievementsGrid: document.getElementById("achievementsGrid"),
+
+    welcomeDialog: document.getElementById("welcomeDialog"),
+    welcomeOkBtn: document.getElementById("welcomeOkBtn"),
+
+    confirmDialog: document.getElementById("confirmDialog"),
+    confirmTitle: document.getElementById("confirmTitle"),
+    confirmMessage: document.getElementById("confirmMessage"),
+    confirmOkBtn: document.getElementById("confirmOkBtn"),
+    confirmCancelBtn: document.getElementById("confirmCancelBtn"),
+  };
+
+  /* =========================================================
+     КАСТОМНОЕ ПОДТВЕРЖДЕНИЕ
+     ========================================================= */
+  function customConfirm(message, title = "Подтвердите действие", okText = "Удалить") {
+    return new Promise((resolve) => {
+      els.confirmTitle.textContent = title;
+      els.confirmMessage.textContent = message;
+      els.confirmOkBtn.textContent = okText;
+
+      let settled = false;
+
+      const finish = (result) => {
+        if (settled) return;
+        settled = true;
+        els.confirmOkBtn.removeEventListener("click", onOk);
+        els.confirmCancelBtn.removeEventListener("click", onCancel);
+        els.confirmDialog.removeEventListener("cancel", onEsc);
+        els.confirmDialog.close();
+        resolve(result);
+      };
+
+      const onOk = () => finish(true);
+      const onCancel = () => finish(false);
+      const onEsc = (e) => { e.preventDefault(); finish(false); };
+
+      els.confirmOkBtn.addEventListener("click", onOk);
+      els.confirmCancelBtn.addEventListener("click", onCancel);
+      els.confirmDialog.addEventListener("cancel", onEsc);
+
+      els.confirmDialog.showModal();
+    });
+  }
+
+  /* =========================================================
+     ВКЛАДКИ
+     ========================================================= */
+  els.tabs.forEach(tab => {
+    tab.addEventListener("click", () => {
+      const target = tab.dataset.tab;
+      els.tabs.forEach(t => t.classList.toggle("active", t === tab));
+      Object.entries(els.panels).forEach(([key, panel]) => {
+        panel.classList.toggle("active", key === target);
+      });
+    });
+  });
+
+  /* =========================================================
+     ПЕРЕКЛЮЧАТЕЛЬ ТИПА
+     ========================================================= */
+  function getSelectedType() {
+    const checked = els.typePicker.querySelector('input[name="exType"]:checked');
+    return checked ? checked.value : "reps";
+  }
+
+  function updateTypePicker() {
+    els.typePicker.querySelectorAll(".type-option").forEach(opt => {
+      const input = opt.querySelector("input");
+      opt.classList.toggle("active", input.checked && input.value === "reps");
+      opt.classList.toggle("active-time", input.checked && input.value === "time");
+    });
+  }
+
+  els.typePicker.addEventListener("change", updateTypePicker);
+  updateTypePicker();
+
+  /* =========================================================
+     РЕНДЕР: ПОЛОСКА ОПЫТА
+     ========================================================= */
+  function renderXPBar() {
+    const info = getLevelInfo(state.xp || 0);
+    els.xpLevel.textContent = "Уровень " + info.level;
+    els.xpCount.textContent = info.currentXP + " из " + info.requiredXP;
+    const pct = info.requiredXP > 0
+      ? Math.min(100, Math.round(info.currentXP / info.requiredXP * 100))
+      : 0;
+    els.xpFill.style.width = pct + "%";
+  }
+
+  /* =========================================================
+     РЕНДЕР: ЗАДАНИЯ
+     ========================================================= */
+  function renderTasks() {
+    els.dailyTasks.innerHTML = "";
+
+    if (!state.dailyTasks || !Array.isArray(state.dailyTasks.tasks) || state.dailyTasks.tasks.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "tasks-empty";
+      empty.textContent = "Задания на сегодня появятся после добавления упражнений.";
+      els.dailyTasks.appendChild(empty);
+    } else {
+      const today = todayISO();
+      for (const task of state.dailyTasks.tasks) {
+        const progress = computeTaskProgress(task, today, today);
+        const done = progress >= task.target;
+        const pct = Math.min(100, Math.round(progress / task.target * 100));
+
+        const el = document.createElement("div");
+        el.className = "task" + (done ? " done" : "");
+        el.innerHTML = `
+          <div class="task-check">${CHECK_ICON}</div>
+          <div class="task-body">
+            <div class="task-title">
+              <span class="task-title-text"></span>
+              <span class="task-xp">+${XP_DAILY} XP</span>
+            </div>
+            <div class="task-bar-wrap">
+              <div class="task-bar">
+                <div class="task-bar-fill" style="width: ${pct}%"></div>
+              </div>
+              <div class="task-count">${progress} из ${task.target}</div>
+            </div>
+          </div>
+        `;
+        el.querySelector(".task-title-text").textContent = task.title;
+        els.dailyTasks.appendChild(el);
+      }
+    }
+
+    els.weeklyTask.innerHTML = "";
+
+    if (!state.weeklyTask || !state.weeklyTask.task) return;
+
+    const wt = state.weeklyTask.task;
+    const start = state.weeklyTask.startDate;
+    const today = todayISO();
+    const progress = computeTaskProgress(wt, start, today);
+    const done = progress >= wt.target;
+    const pct = Math.min(100, Math.round(progress / wt.target * 100));
+    const days = daysLeftWeekly();
+
+    const wrapper = document.createElement("div");
+    wrapper.innerHTML = `
+      <div class="weekly-header">
+        <div class="weekly-title"></div>
+        <div class="weekly-days${days <= 1 ? " urgent" : ""}"></div>
+      </div>
+      <div class="weekly-bar-wrap">
+        <div class="weekly-slider${done ? " completed" : ""}">
+          <div class="weekly-slider-fill" style="width: ${pct}%"></div>
+        </div>
+        <div class="weekly-count${done ? " completed" : ""}">
+          ${progress} из ${wt.target}
+        </div>
+      </div>
+      <div style="margin-top: 8px;">
+        <span class="weekly-xp${done ? " completed" : ""}">+${XP_WEEKLY} XP</span>
+      </div>
+    `;
+    wrapper.querySelector(".weekly-title").textContent = wt.title;
+
+    const daysEl = wrapper.querySelector(".weekly-days");
+    if (done) {
+      daysEl.textContent = "выполнено";
+      daysEl.style.color = "#059669";
+    } else {
+      daysEl.textContent = formatDaysLeft(days);
+    }
+
+    if (done) {
+      const note = document.createElement("div");
+      note.className = "weekly-completed-note";
+      note.innerHTML = CHECK_ICON + "<span>Задание недели выполнено!</span>";
+      wrapper.appendChild(note);
+    }
+
+    els.weeklyTask.appendChild(wrapper);
+  }
+
+  /* =========================================================
+     РЕНДЕРЫ
+     ========================================================= */
+  function renderExerciseOptions() {
+    const prev = els.exercise.value;
+    els.exercise.innerHTML = "";
+
+    if (state.exercises.length === 0) {
+      const o = document.createElement("option");
+      o.value = "";
+      o.textContent = "— нет упражнений —";
+      o.disabled = true;
+      o.selected = true;
+      els.exercise.appendChild(o);
+    } else {
+      for (const ex of state.exercises) {
+        const o = document.createElement("option");
+        o.value = ex.name;
+        o.textContent = ex.name;
+        els.exercise.appendChild(o);
+      }
+    }
+
+    if (state.exercises.some(e => e.name === prev)) {
+      els.exercise.value = prev;
+    }
+  }
+
+  function renderChips() {
+    els.chips.innerHTML = "";
+    for (const ex of state.exercises) {
+      const chip = document.createElement("span");
+      chip.className = "chip" + (ex.type === "time" ? " chip-time" : "");
+
+      const label = document.createElement("span");
+      label.textContent = ex.name;
+      chip.appendChild(label);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip-x";
+      btn.textContent = "×";
+      btn.title = "Удалить упражнение";
+      btn.addEventListener("click", () => removeExercise(ex.name));
+      chip.appendChild(btn);
+
+      els.chips.appendChild(chip);
+    }
+  }
+
+  function renderStats() {
+    const hasRecords = state.records.length > 0;
+    els.statsCard.hidden = !hasRecords;
+    if (!hasRecords) return;
+
+    els.stats.innerHTML = "";
+
+    for (const ex of state.exercises) {
+      const recs = state.records.filter(r => r.exercise === ex.name);
+      if (recs.length === 0) continue;
+
+      const total = recs.reduce((s, r) => s + r.value, 0);
+      const best = recs.reduce((m, r) => Math.max(m, r.value), 0);
+      const days = new Set(recs.map(r => r.date)).size;
+      const unit = ex.type === "time" ? " сек" : "";
+
+      const box = document.createElement("div");
+      box.className = "stat";
+      box.innerHTML = `
+        <div class="stat-name"></div>
+        <div class="stat-total">${total}<span class="stat-unit">${unit}</span></div>
+        <div class="stat-sub">за ${days} ${plural(days, "день", "дня", "дней")} · лучший ${best}${unit}</div>
+      `;
+      box.querySelector(".stat-name").textContent = ex.name;
+      els.stats.appendChild(box);
+    }
+  }
+
+  const TRASH_ICON = `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+         aria-hidden="true">
+      <polyline points="3 6 5 6 21 6"></polyline>
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+      <path d="M10 11v6"></path>
+      <path d="M14 11v6"></path>
+      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+    </svg>
+  `;
+
+  function renderTable() {
+    els.tbody.innerHTML = "";
+    els.emptyState.hidden = state.records.length > 0;
+    if (state.records.length === 0) return;
+
+    const groups = new Map();
+    for (const r of state.records) {
+      if (!groups.has(r.date)) groups.set(r.date, []);
+      groups.get(r.date).push(r);
+    }
+
+    const dates = [...groups.keys()].sort((a, b) => b.localeCompare(a));
+
+    for (const date of dates) {
+      const recs = groups.get(date);
+      recs.sort((a, b) => a.exercise.localeCompare(b.exercise, "ru"));
+
+      recs.forEach((rec, i) => {
+        const tr = document.createElement("tr");
+
+        if (i === 0) {
+          const td = document.createElement("td");
+          td.rowSpan = recs.length;
+
+          const { main, sub } = formatDate(date);
+          const mainEl = document.createElement("div");
+          mainEl.className = "date-main";
+          mainEl.textContent = main;
+
+          const subEl = document.createElement("div");
+          subEl.className = "date-sub";
+          subEl.textContent = sub;
+
+          td.append(mainEl, subEl);
+          tr.appendChild(td);
+        }
+
+        const tdEx = document.createElement("td");
+        tdEx.textContent = rec.exercise;
+
+        const unit = getRecordUnit(rec);
+
+        const tdVal = document.createElement("td");
+        tdVal.className = "val" + (unit === "time" ? " val-time" : "");
+        tdVal.textContent = rec.value;
+        const small = document.createElement("small");
+        small.textContent = " " + (unit === "time"
+          ? "сек."
+          : plural(rec.value, "раз", "раза", "раз"));
+        tdVal.appendChild(small);
+
+        const tdDel = document.createElement("td");
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "del";
+        del.title = "Удалить запись";
+        del.innerHTML = TRASH_ICON + `<span class="del-text">Удалить</span>`;
+        del.addEventListener("click", () => removeRecord(rec.id));
+        tdDel.appendChild(del);
+
+        tr.append(tdEx, tdVal, tdDel);
+        els.tbody.appendChild(tr);
+      });
+    }
+  }
+
+  function renderInsights() {
+    els.insights.innerHTML = "";
+    const { best, worst } = computeInsights();
+
+    if (!best) {
+      const empty = document.createElement("div");
+      empty.className = "insights-empty";
+      empty.textContent = "Пока недостаточно данных для анализа прогресса. Добавьте минимум по две записи в разные дни для одного упражнения.";
+      els.insights.appendChild(empty);
+      return;
+    }
+
+    const bestCard = document.createElement("div");
+    bestCard.className = "insight insight-top";
+    bestCard.innerHTML = `
+      <div class="insight-label">Лучший прогресс</div>
+      <div class="insight-name"></div>
+      <div class="insight-detail">
+        Рост <strong>${formatGrowth(best.growth)}</strong> — от <strong>${best.first}</strong>
+        до <strong>${best.bestVal}</strong>. Так держать, это ваше сильное место.
+      </div>
+    `;
+    bestCard.querySelector(".insight-name").textContent = best.name;
+    els.insights.appendChild(bestCard);
+
+    if (worst && worst.name !== best.name) {
+      const worstCard = document.createElement("div");
+      worstCard.className = "insight insight-bottom";
+
+      let detail;
+      if (worst.growth < 0) {
+        detail = `Результат снизился на <strong>${formatGrowth(worst.growth)}</strong> — от <strong>${worst.first}</strong> до <strong>${worst.bestVal}</strong>. Возможно, стоит вернуться к этому упражнению.`;
+      } else if (worst.growth === 0) {
+        detail = `Результат стоит на месте (<strong>${worst.first}</strong>). Попробуйте увеличить нагрузку, чтобы пойти в рост.`;
+      } else {
+        detail = `Рост всего <strong>${formatGrowth(worst.growth)}</strong> — от <strong>${worst.first}</strong> до <strong>${worst.bestVal}</strong>. Здесь есть куда расти.`;
+      }
+
+      worstCard.innerHTML = `
+        <div class="insight-label">Стоит подтянуть</div>
+        <div class="insight-name"></div>
+        <div class="insight-detail">${detail}</div>
+      `;
+      worstCard.querySelector(".insight-name").textContent = worst.name;
+      els.insights.appendChild(worstCard);
+    }
+  }
+
+  function renderSummary() {
+    els.summary.innerHTML = "";
+
+    const totalRecords = state.records.length;
+    const totalExercises = state.exercises.length;
+    const totalDays = new Set(state.records.map(r => r.date)).size;
+
+    let totalReps = 0;
+    let totalTime = 0;
+    for (const r of state.records) {
+      if (getRecordUnit(r) === "time") totalTime += r.value;
+      else totalReps += r.value;
+    }
+
+    const items = [
+      { label: "Записей", value: totalRecords },
+      { label: "Упражнений", value: totalExercises },
+      { label: "Дней тренировок", value: totalDays },
+      { label: "Повторений всего", value: totalReps },
+    ];
+    if (totalTime > 0) {
+      items.push({ label: "Секунд всего", value: totalTime });
+    }
+
+    for (const item of items) {
+      const box = document.createElement("div");
+      box.className = "summary-item";
+      box.innerHTML = `
+        <div class="summary-label"></div>
+        <div class="summary-value">${item.value}</div>
+      `;
+      box.querySelector(".summary-label").textContent = item.label;
+      els.summary.appendChild(box);
+    }
+  }
+
+  function renderAchievements() {
+    const unlocked = state.achievements || {};
+    const total = ACHIEVEMENTS.length;
+    const unlockedCount = ACHIEVEMENTS.filter(a => unlocked[a.id]).length;
+
+    els.achCount.textContent = unlockedCount;
+    els.achTotal.textContent = total;
+    els.achBar.style.width = total > 0
+      ? (unlockedCount / total * 100) + "%"
+      : "0%";
+
+    els.achievementsGrid.innerHTML = "";
+
+    for (const ach of ACHIEVEMENTS) {
+      const isUnlocked = !!unlocked[ach.id];
+      const box = document.createElement("div");
+      box.className = "achievement" + (isUnlocked ? " unlocked" : "");
+
+      box.innerHTML = `
+        <div class="achievement-icon">${ICONS[ach.icon] || ICONS.trophy}</div>
+        <div class="achievement-title"></div>
+        <div class="achievement-desc"></div>
+      `;
+      box.querySelector(".achievement-title").textContent = ach.title;
+      box.querySelector(".achievement-desc").textContent = ach.desc;
+
+      els.achievementsGrid.appendChild(box);
+    }
+  }
+
+  function renderAll() {
+    renderXPBar();
+    renderTasks();
+    renderExerciseOptions();
+    renderChips();
+    renderStats();
+    renderTable();
+    renderInsights();
+    renderSummary();
+    renderAchievements();
+    updateValueLabel();
+  }
+
+  /* =========================================================
+     ДЕЙСТВИЯ
+     ========================================================= */
+  async function addRecord(date, exercise, value) {
+    const unit = getExerciseType(exercise);
+    state.records.push({
+      id: uid(),
+      date,
+      exercise,
+      value: Math.round(value),
+      unit
+    });
+
+    ensureTasks();
+
+    await saveState();
+    await checkAndAwardXP();
+    renderAll();
+    await showInterstitialAd();
+    await checkAndNotifyAchievements();
+  }
+
+  async function removeRecord(id) {
+    state.records = state.records.filter(r => r.id !== id);
+    await saveState();
+    renderAll();
+  }
+
+  async function removeExercise(name) {
+    const count = state.records.filter(r => r.exercise === name).length;
+    const msg = count
+      ? `Удалить упражнение «${name}»? Записи о нём (${count}) останутся в истории.`
+      : `Удалить упражнение «${name}»?`;
+
+    const ok = await customConfirm(msg, "Удалить упражнение", "Удалить");
+    if (!ok) return;
+
+    state.exercises = state.exercises.filter(e => e.name !== name);
+    ensureTasks();
+    await saveState();
+    renderAll();
+  }
+
+  /* =========================================================
+     ПОДПИСЬ К ПОЛЮ РЕЗУЛЬТАТА
+     ========================================================= */
+  function updateValueLabel() {
+    const name = els.exercise.value;
+    if (!name || name === "— нет упражнений —") {
+      els.valueLabel.textContent = "Результат";
+      return;
+    }
+    const type = getExerciseType(name);
+    els.valueLabel.textContent = type === "time"
+      ? "Результат (секунды)"
+      : "Результат (повторения)";
+  }
+
+  els.exercise.addEventListener("change", updateValueLabel);
+
+  /* =========================================================
+     ОТКРЫТИЕ ОКНА НОВОЙ ЗАПИСИ
+     ========================================================= */
+  function openEntryDialog() {
+    currentDate = todayISO();
+    els.dialogDate.textContent = formatTodayFull();
+    els.value.value = "";
+    els.valueError.classList.remove("visible");
+    els.valueError.textContent = "";
+    renderExerciseOptions();
+
+    if (state.exercises.length > 0) {
+      els.exercise.value = state.exercises[0].name;
+    }
+
+    updateValueLabel();
+
+    els.entryDialog.showModal();
+    requestAnimationFrame(() => els.value.focus());
+  }
+
+  /* =========================================================
+     ПРИВЕТСТВЕННОЕ ОКНО
+     ========================================================= */
+  async function maybeShowWelcome() {
+    const seen = await storageGet(WELCOME_KEY);
+    if (seen === "1") return;
+    els.welcomeDialog.showModal();
+  }
+
+  els.welcomeOkBtn.addEventListener("click", async () => {
+    els.welcomeDialog.close("ok");
+    await storageSet(WELCOME_KEY, "1");
+  });
+
+  /* =========================================================
+     ОБРАБОТЧИКИ
+     ========================================================= */
+  els.openEntryBtn.addEventListener("click", openEntryDialog);
+
+  els.entryCancelBtn.addEventListener("click", () => {
+    els.entryDialog.close("cancel");
+  });
+
+  els.value.addEventListener("input", () => {
+    els.valueError.classList.remove("visible");
+  });
+
+  async function submitEntry() {
+    const exercise = els.exercise.value;
+    const value = Number(els.value.value);
+
+    if (!exercise) {
+      els.valueError.textContent = "Нет доступных упражнений. Добавьте их на вкладке «Упражнения».";
+      els.valueError.classList.add("visible");
+      return;
+    }
+
+    if (!Number.isFinite(value) || value <= 0) {
+      els.valueError.textContent = "Введите положительное число.";
+      els.valueError.classList.add("visible");
+      els.value.focus();
+      return;
+    }
+
+    els.valueError.classList.remove("visible");
+    await addRecord(currentDate, exercise, value);
+    els.entryDialog.close("save");
+  }
+
+  els.entryAddBtn.addEventListener("click", submitEntry);
+
+  els.value.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      submitEntry();
+    }
+  });
+
+  async function submitExercise() {
+    const name = els.exInput.value.trim().replace(/\s+/g, " ");
+    const type = getSelectedType();
+
+    if (!name) {
+      els.exError.textContent = "Введите название упражнения.";
+      els.exError.classList.add("visible");
+      els.exInput.focus();
+      return;
+    }
+
+    const exists = state.exercises.some(
+      x => x.name.toLowerCase() === name.toLowerCase()
+    );
+    if (exists) {
+      els.exError.textContent = "Такое упражнение уже есть в списке.";
+      els.exError.classList.add("visible");
+      return;
+    }
+
+    els.exError.classList.remove("visible");
+    state.exercises.push({ name, type });
+    ensureTasks();
+    await saveState();
+    renderAll();
+    await checkAndNotifyAchievements();
+
+    els.exInput.value = "";
+    els.exInput.focus();
+
+    const repsRadio = els.typePicker.querySelector('input[value="reps"]');
+    if (repsRadio) {
+      repsRadio.checked = true;
+      updateTypePicker();
+    }
+  }
+
+  els.exAddBtn.addEventListener("click", submitExercise);
+
+  els.exInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      submitExercise();
+    }
+  });
+
+  els.exInput.addEventListener("input", () => {
+    els.exError.classList.remove("visible");
+  });
+
+  /* =========================================================
+     СТАРТ
+     ========================================================= */
+  (async () => {
+    await initVkBridge();
+    state = await loadState();
+
+    if (ensureTasks()) {
+      await saveState();
+    }
+
+    await checkAndAwardXP();
+    renderAll();
+    await checkAndNotifyAchievements(true);
+    await showBanner();
+    await maybeShowWelcome();
+  })();
+})();
+</script>
+</body>
+</html>
